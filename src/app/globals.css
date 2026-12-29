@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 html {
-  scroll-behavior: smooth;
+  /* No scroll-behavior: smooth here. Lenis drives smooth scrolling on the home
+     page, and native smooth scrolling fights Lenis in Safari (stale targets,
+     scroll getting stuck near the bottom). */
   overflow-x: hidden;
   /* Always reserve the vertical scrollbar gutter so the fixed header (and any
      full-width / centered content) doesn't shift horizontally between the

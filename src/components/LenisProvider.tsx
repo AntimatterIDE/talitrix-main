@@ -24,6 +24,47 @@ const ScrollTriggerSyncer = () => {
   return null;
 };
 
+// Keep Lenis's scroll limit in sync with the real document height. Pinned
+// sections add pin-spacing after Lenis measures, and fonts/images can change
+// the page height later. A stale (too small) limit stops Lenis short of the
+// bottom, and in Safari the page can then fight between Lenis and native
+// scrolling when the user tries to scroll back up.
+const LenisResizeSync = () => {
+  const lenis = useLenis();
+
+  useEffect(() => {
+    if (!lenis) return;
+
+    let frame = 0;
+    const sync = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(() => {
+        lenis.resize();
+      });
+    };
+
+    ScrollTrigger.addEventListener("refresh", sync);
+
+    const observer =
+      typeof ResizeObserver !== "undefined" ? new ResizeObserver(sync) : null;
+    observer?.observe(document.body);
+    observer?.observe(document.documentElement);
+
+    window.addEventListener("load", sync);
+    document.fonts?.ready.then(sync).catch(() => {});
+    sync();
+
+    return () => {
+      cancelAnimationFrame(frame);
+      ScrollTrigger.removeEventListener("refresh", sync);
+      observer?.disconnect();
+      window.removeEventListener("load", sync);
+    };
+  }, [lenis]);
+
+  return null;
+};
+
 const LenisResetOnRouteChange = () => {
   const lenis = useLenis();
   const pathname = usePathname();
@@ -51,6 +92,7 @@ const LenisProvider = ({ children }: { children: React.ReactNode }) => {
   return (
     <ReactLenis root options={lenisOptions}>
       <ScrollTriggerSyncer />
+      <LenisResizeSync />
       <LenisResetOnRouteChange />
       {children}
       <ParallaxEffects />
